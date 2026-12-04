@@ -167,23 +167,27 @@ fn find_initial_codes(value: &Value) -> Option<Vec<Value>> {
             object.values().find_map(find_initial_codes)
         }
         Value::Array(values) => values.iter().find_map(find_initial_codes),
-        Value::String(value) if value.contains("initialCodes") => {
-            parse_embedded_json(value).and_then(|parsed| find_initial_codes(&parsed))
-        }
+        Value::String(value) if value.contains("initialCodes") => find_in_embedded_json(value),
         _ => None,
     }
 }
 
-fn parse_embedded_json(value: &str) -> Option<Value> {
-    for (index, character) in value.char_indices() {
-        if character != '[' && character != '{' {
-            continue;
-        }
+fn find_in_embedded_json(value: &str) -> Option<Vec<Value>> {
+    let mut offset = 0;
+    while let Some(relative) = value[offset..].find(['[', '{']) {
+        let index = offset + relative;
         let Some(candidate) = extract_balanced_json(value, index) else {
+            offset = index + 1;
             continue;
         };
-        if let Ok(parsed) = serde_json::from_str(candidate) {
-            return Some(parsed);
+        match serde_json::from_str::<Value>(candidate) {
+            Ok(parsed) => {
+                if let Some(rows) = find_initial_codes(&parsed) {
+                    return Some(rows);
+                }
+                offset = index + candidate.len();
+            }
+            Err(_) => offset = index + 1,
         }
     }
     None
@@ -299,6 +303,20 @@ mod tests {
 
         assert_eq!(codes[0].code, "FOUND");
         assert_eq!(codes[0].rewards, vec!["Credit ×5000"]);
+    }
+
+    #[test]
+    fn skips_module_reference_before_payload_in_same_chunk() {
+        let payload = r#"34:I[29037,["$3","$4"],"CodesProvider"]
+25:["$","$L34",null,{"initialCodes":[{"code":"SAMECHUNK","rewards":[]}]}]"#;
+        let push =
+            serde_json::to_string(&Value::Array(vec![Value::from(1), Value::from(payload)]))
+                .unwrap();
+        let html = format!("<script>self.__next_f.push({push})</script>");
+        let now = Utc.with_ymd_and_hms(2026, 7, 23, 0, 0, 0).unwrap();
+        let codes = parse_html_at(&html, now).unwrap();
+
+        assert_eq!(codes[0].code, "SAMECHUNK");
     }
 
     #[test]
