@@ -11,15 +11,17 @@ pub enum Game {
     Zenless,
     Honkai,
     Themis,
+    PetitPlanet,
 }
 
 impl Game {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Genshin,
         Self::Starrail,
         Self::Zenless,
         Self::Honkai,
         Self::Themis,
+        Self::PetitPlanet,
     ];
 
     pub fn codes_path(&self) -> String {
@@ -33,6 +35,7 @@ impl Game {
             Self::Zenless => "zenless_codes",
             Self::Honkai => "honkai_codes",
             Self::Themis => "themis_codes",
+            Self::PetitPlanet => "petitplanet_codes",
         }
     }
 
@@ -43,6 +46,7 @@ impl Game {
             Self::Zenless => "zenless",
             Self::Honkai => "honkai",
             Self::Themis => "themis",
+            Self::PetitPlanet => "petitplanet",
         }
     }
 
@@ -53,6 +57,7 @@ impl Game {
             "zenless" => Some(Self::Zenless),
             "honkai" => Some(Self::Honkai),
             "themis" => Some(Self::Themis),
+            "petitplanet" => Some(Self::PetitPlanet),
             _ => None,
         }
     }
@@ -64,6 +69,7 @@ impl Game {
             Self::Zenless => "Zenless Zone Zero",
             Self::Honkai => "Honkai Impact 3rd",
             Self::Themis => "Tears of Themis",
+            Self::PetitPlanet => "Petit Planet",
         }
     }
 
@@ -84,6 +90,7 @@ impl Game {
             Self::Themis => 4,
             Self::Starrail => 6,
             Self::Zenless => 8,
+            Self::PetitPlanet => 10,
         }
     }
 
@@ -94,6 +101,7 @@ impl Game {
             Self::Zenless => 0xF4A614,
             Self::Honkai => 0xD72B23,
             Self::Themis => 0xC44FA4,
+            Self::PetitPlanet => 0x7EC8E3,
         }
     }
 

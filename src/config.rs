@@ -194,6 +194,7 @@ impl ValidatorConfig {
             crate::games::Game::Zenless => Some(&self.zenless),
             crate::games::Game::Honkai => None, // no redemption API
             crate::games::Game::Themis => Some(&self.themis),
+            crate::games::Game::PetitPlanet => None,
         }
     }
 }

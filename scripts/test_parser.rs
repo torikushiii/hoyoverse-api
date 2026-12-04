@@ -15,6 +15,7 @@ use std::collections::HashMap;
 use hoyoverse_api::scraper::sources::crimson_witch;
 use hoyoverse_api::scraper::sources::genshin::{fandom as genshin_fandom, game8 as genshin_game8};
 use hoyoverse_api::scraper::sources::honkai::fandom as honkai_fandom;
+use hoyoverse_api::scraper::sources::petitplanet::game8 as petitplanet_game8;
 use hoyoverse_api::scraper::sources::starrail::{
     fandom as starrail_fandom, game8 as starrail_game8, sportskeeda as starrail_sportskeeda,
 };
@@ -419,6 +420,35 @@ async fn main() -> anyhow::Result<()> {
                 .collect()
         }
 
+        ("petitplanet", "crimson_witch") => crimson_witch::scrape(
+            &client,
+            "https://www.crimsonwitch.com/codes/Petit_Planet",
+        )
+        .await?
+        .into_iter()
+        .map(|code| Code {
+            code: code.code,
+            rewards: code.rewards,
+        })
+        .collect(),
+
+        ("petitplanet", "game8") => {
+            let html = client
+                .get("https://game8.co/games/Petit-Planet/archives/636577")
+                .send()
+                .await?
+                .text()
+                .await?;
+            println!("HTML length: {} chars\n", html.len());
+            petitplanet_game8::parse_html(&html)
+                .into_iter()
+                .map(|c| Code {
+                    code: c.code,
+                    rewards: c.rewards,
+                })
+                .collect()
+        }
+
         _ => {
             eprintln!("Unknown combination: {game} {source}");
             print_known_combos();
@@ -512,4 +542,6 @@ fn print_known_combos() {
     eprintln!("  zenless   hoyolab");
     eprintln!("  honkai    fandom");
     eprintln!("  themis    totwiki");
+    eprintln!("  petitplanet crimson_witch");
+    eprintln!("  petitplanet game8");
 }
