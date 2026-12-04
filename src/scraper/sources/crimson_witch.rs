@@ -168,13 +168,16 @@ fn find_initial_codes(value: &Value) -> Option<Vec<Value>> {
         }
         Value::Array(values) => values.iter().find_map(find_initial_codes),
         Value::String(value) if value.contains("initialCodes") => {
-            parse_embedded_json(value).and_then(|parsed| find_initial_codes(&parsed))
+            find_embedded_initial_codes(value)
         }
         _ => None,
     }
 }
 
-fn parse_embedded_json(value: &str) -> Option<Value> {
+/// A flight chunk can hold several rows (e.g. a `CodesProvider` import row
+/// before the row with `initialCodes`), so keep scanning past JSON that
+/// parses but carries no codes.
+fn find_embedded_initial_codes(value: &str) -> Option<Vec<Value>> {
     for (index, character) in value.char_indices() {
         if character != '[' && character != '{' {
             continue;
@@ -182,8 +185,10 @@ fn parse_embedded_json(value: &str) -> Option<Value> {
         let Some(candidate) = extract_balanced_json(value, index) else {
             continue;
         };
-        if let Ok(parsed) = serde_json::from_str(candidate) {
-            return Some(parsed);
+        if let Ok(parsed) = serde_json::from_str::<Value>(candidate)
+            && let Some(rows) = find_initial_codes(&parsed)
+        {
+            return Some(rows);
         }
     }
     None
@@ -299,6 +304,21 @@ mod tests {
 
         assert_eq!(codes[0].code, "FOUND");
         assert_eq!(codes[0].rewards, vec!["Credit ×5000"]);
+    }
+
+    #[test]
+    fn finds_codes_after_other_rows_in_the_same_chunk() {
+        let payload = r#"34:I[29037,["$3","$4"],"CodesProvider"]
+25:["$","$L34",null,{"initialCodes":[{"code":"PTPL1204","rewards":[]}]}]"#;
+        let push =
+            serde_json::to_string(&Value::Array(vec![Value::from(1), Value::from(payload)]))
+                .unwrap();
+        let html = format!("<script>self.__next_f.push({push})</script>");
+        let now = Utc.with_ymd_and_hms(2026, 12, 4, 0, 0, 0).unwrap();
+        let codes = parse_html_at(&html, now).unwrap();
+
+        assert_eq!(codes.len(), 1);
+        assert_eq!(codes[0].code, "PTPL1204");
     }
 
     #[test]
