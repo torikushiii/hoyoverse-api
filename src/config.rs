@@ -162,7 +162,7 @@ pub struct ValidatorConfig {
     pub zenless: GameValidatorConfig,
     #[default(Default::default())]
     pub themis: GameValidatorConfig,
-    // Note: Honkai Impact 3rd has no redemption API — codes are scraped only
+    // Note: Honkai Impact 3rd and Petit Planet have no known redemption API — codes are scraped only
 }
 
 #[derive(Debug, Clone, smart_default::SmartDefault, serde::Deserialize, serde::Serialize)]
@@ -194,6 +194,7 @@ impl ValidatorConfig {
             crate::games::Game::Zenless => Some(&self.zenless),
             crate::games::Game::Honkai => None, // no redemption API
             crate::games::Game::Themis => Some(&self.themis),
+            crate::games::Game::Petit => None, // no known redemption API
         }
     }
 }

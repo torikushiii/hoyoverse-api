@@ -278,6 +278,18 @@ async fn main() -> anyhow::Result<()> {
                 .unwrap_or_default()
         }
 
+        ("petit", "crimson_witch") => crimson_witch::scrape(
+            &client,
+            "https://www.crimsonwitch.com/codes/Petit_Planet",
+        )
+        .await?
+        .into_iter()
+        .map(|code| Code {
+            code: code.code,
+            rewards: code.rewards,
+        })
+        .collect(),
+
         ("zenless", "crimson_witch") => crimson_witch::scrape(
             &client,
             "https://www.crimsonwitch.com/codes/Zenless_Zone_Zero",
@@ -512,4 +524,5 @@ fn print_known_combos() {
     eprintln!("  zenless   hoyolab");
     eprintln!("  honkai    fandom");
     eprintln!("  themis    totwiki");
+    eprintln!("  petit     crimson_witch");
 }

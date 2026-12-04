@@ -11,6 +11,7 @@ A REST API that provides redemption codes, event calendars, and news for HoYover
 | Zenless Zone Zero | `zenless` |
 | Honkai Impact 3rd | `honkai` |
 | Tears of Themis | `themis` |
+| Petit Planet | `petit` |
 
 ## Base URL
 

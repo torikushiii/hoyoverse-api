@@ -1,6 +1,7 @@
 pub mod crimson_witch;
 pub mod genshin;
 pub mod honkai;
+pub mod petit;
 pub mod starrail;
 pub mod themis;
 pub mod zenless;
