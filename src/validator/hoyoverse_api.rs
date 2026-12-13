@@ -7,7 +7,8 @@ use serde::Deserialize;
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 
-use crate::games::Game;
+use crate::config::GameValidatorConfig;
+use crate::games::{Game, petitplanet};
 use crate::global::Global;
 
 // Rate limit: HoYoverse enforces ~5s between redemptions
@@ -82,14 +83,6 @@ pub async fn validate_code(
     game: Game,
     code: &str,
 ) -> anyhow::Result<RedeemResponse> {
-    let endpoint = game
-        .redeem_endpoint()
-        .with_context(|| format!("validation not yet supported for {}", game.display_name()))?;
-
-    let game_biz = game
-        .game_biz()
-        .with_context(|| format!("game_biz not configured for {}", game.display_name()))?;
-
     let game_config = global
         .config
         .validator
@@ -100,33 +93,10 @@ pub async fn validate_code(
     if let Some(last) = *last_call {
         tokio::time::sleep_until(last + REDEEM_INTERVAL).await;
     }
-    let timestamp = chrono::Utc::now().timestamp_millis().to_string();
-
-    let mut params = vec![
-        ("cdkey", code),
-        ("uid", game_config.uid.as_str()),
-        ("region", game_config.region.as_str()),
-        ("lang", "en"),
-        ("game_biz", game_biz),
-        ("t", timestamp.as_str()),
-    ];
-    if game == Game::Genshin {
-        params.push(("sLangKey", "en-us"));
-    }
-
-    let mut req = global
-        .http_client
-        .get(endpoint)
-        .query(&params)
-        .header("Cookie", &game_config.cookie);
-    if game == Game::Themis {
-        req = req.header("Referer", crate::games::themis::REFERER);
-    }
-
-    let resp = req.send().await;
+    let resp = redeem_code(&global.http_client, game, game_config, code).await;
     *last_call = Some(Instant::now());
     drop(last_call);
-    let resp = resp?.json::<RedeemResponse>().await?;
+    let resp = resp?;
 
     tracing::info!(
         code,
@@ -136,4 +106,62 @@ pub async fn validate_code(
     );
 
     Ok(resp)
+}
+
+/// Send one live redemption. The validator handles cooldowns; the CLI sends just one request.
+pub async fn redeem_code(
+    client: &reqwest::Client,
+    game: Game,
+    config: &GameValidatorConfig,
+    code: &str,
+) -> anyhow::Result<RedeemResponse> {
+    let endpoint = game
+        .redeem_endpoint()
+        .with_context(|| format!("validation not yet supported for {}", game.display_name()))?;
+    let game_biz = game
+        .game_biz()
+        .with_context(|| format!("game_biz not configured for {}", game.display_name()))?;
+
+    let req = if game == Game::PetitPlanet {
+        client
+            .post(endpoint)
+            .header("Origin", petitplanet::ORIGIN)
+            .header("Referer", format!("{}/", petitplanet::ORIGIN))
+            .json(&serde_json::json!({
+                "cdkey": code,
+                "uid": config.uid,
+                "region": config.region,
+                "lang": "en",
+                "game_biz": game_biz,
+            }))
+    } else {
+        let timestamp = chrono::Utc::now().timestamp_millis().to_string();
+        let mut params = vec![
+            ("cdkey", code),
+            ("uid", config.uid.as_str()),
+            ("region", config.region.as_str()),
+            ("lang", "en"),
+            ("game_biz", game_biz),
+            ("t", timestamp.as_str()),
+        ];
+        if game == Game::Genshin {
+            params.push(("sLangKey", "en-us"));
+        }
+        let mut req = client.get(endpoint).query(&params);
+        if game == Game::Themis {
+            req = req.header("Referer", crate::games::themis::REFERER);
+        }
+        req
+    };
+
+    let resp = req.header("Cookie", &config.cookie).send().await?;
+    if game == Game::PetitPlanet {
+        let body = resp.json::<serde_json::Value>().await?;
+        // A verification challenge can return retcode 0 without redeeming the code.
+        if body["data"]["gee_test_param"]["should_pop_verify"] == true {
+            anyhow::bail!("Petit Planet requires interactive verification");
+        }
+        return Ok(serde_json::from_value(body)?);
+    }
+    Ok(resp.json().await?)
 }

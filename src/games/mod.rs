@@ -1,4 +1,5 @@
 pub mod genshin;
+pub mod petitplanet;
 pub mod starrail;
 pub mod themis;
 pub mod zenless;
@@ -79,6 +80,7 @@ impl Game {
             Self::Starrail => Some(starrail::REDEEM_API),
             Self::Zenless => Some(zenless::REDEEM_API),
             Self::Themis => Some(themis::REDEEM_API),
+            Self::PetitPlanet => Some(petitplanet::REDEEM_API),
             _ => None,
         }
     }
@@ -111,6 +113,7 @@ impl Game {
             Self::Starrail => Some(starrail::GAME_BIZ),
             Self::Zenless => Some(zenless::GAME_BIZ),
             Self::Themis => Some(themis::GAME_BIZ),
+            Self::PetitPlanet => Some(petitplanet::GAME_BIZ),
             _ => None,
         }
     }

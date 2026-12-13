@@ -26,8 +26,8 @@ pub async fn scrape_and_store(global: &Arc<Global>) -> anyhow::Result<()> {
         ],
         StoreOptions {
             uppercase: true,
-            validate: false,
-            sync_active: true,
+            validate: true,
+            sync_active: false,
         },
     )
     .await

@@ -38,6 +38,12 @@ cookie = ""
 uid = ""
 region = "os_usa"
 
+[validator.petitplanet]
+enabled = false
+cookie = ""
+uid = ""
+region = "prod_official_asia"
+
 [scraper]
 enabled = false
 interval_secs = 300
