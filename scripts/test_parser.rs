@@ -25,6 +25,7 @@ use serde_json::Value;
 
 struct Code {
     code: String,
+    variants: Vec<String>,
     rewards: Vec<String>,
 }
 
@@ -53,6 +54,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|code| Code {
                     code: code.code,
+                    variants: code.variants,
                     rewards: code.rewards,
                 })
                 .collect()
@@ -69,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -86,6 +89,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -144,6 +148,7 @@ async fn main() -> anyhow::Result<()> {
                                 .unwrap_or_default();
                             Code {
                                 code: b["exchange_code"].as_str().unwrap_or("").to_string(),
+                                variants: Vec::new(),
                                 rewards,
                             }
                         })
@@ -160,6 +165,7 @@ async fn main() -> anyhow::Result<()> {
         .into_iter()
         .map(|code| Code {
             code: code.code,
+            variants: code.variants,
             rewards: code.rewards,
         })
         .collect(),
@@ -175,6 +181,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -193,6 +200,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -211,6 +219,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -271,6 +280,7 @@ async fn main() -> anyhow::Result<()> {
                                 .unwrap_or_default();
                             Code {
                                 code: b["exchange_code"].as_str().unwrap_or("").to_string(),
+                                variants: Vec::new(),
                                 rewards,
                             }
                         })
@@ -287,6 +297,7 @@ async fn main() -> anyhow::Result<()> {
         .into_iter()
         .map(|code| Code {
             code: code.code,
+            variants: code.variants,
             rewards: code.rewards,
         })
         .collect(),
@@ -302,6 +313,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -319,6 +331,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -379,6 +392,7 @@ async fn main() -> anyhow::Result<()> {
                                 .unwrap_or_default();
                             Code {
                                 code: b["exchange_code"].as_str().unwrap_or("").to_string(),
+                                variants: Vec::new(),
                                 rewards,
                             }
                         })
@@ -398,6 +412,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -415,22 +430,23 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
         }
 
-        ("petitplanet", "crimson_witch") => crimson_witch::scrape(
-            &client,
-            "https://www.crimsonwitch.com/codes/Petit_Planet",
-        )
-        .await?
-        .into_iter()
-        .map(|code| Code {
-            code: code.code,
-            rewards: code.rewards,
-        })
-        .collect(),
+        ("petitplanet", "crimson_witch") => {
+            crimson_witch::scrape(&client, "https://www.crimsonwitch.com/codes/Petit_Planet")
+                .await?
+                .into_iter()
+                .map(|code| Code {
+                    code: code.code,
+                    variants: code.variants,
+                    rewards: code.rewards,
+                })
+                .collect()
+        }
 
         ("petitplanet", "game8") => {
             let html = client
@@ -444,6 +460,7 @@ async fn main() -> anyhow::Result<()> {
                 .into_iter()
                 .map(|c| Code {
                     code: c.code,
+                    variants: c.variants,
                     rewards: c.rewards,
                 })
                 .collect()
@@ -505,6 +522,9 @@ fn print_results(codes: &[Code]) {
             code.rewards.join(", ")
         };
         println!("{:<30} {}{}", code.code, rewards, dup_marker);
+        if !code.variants.is_empty() {
+            println!("  variants: {}", code.variants.join(", "));
+        }
     }
 
     let mut seen: HashMap<String, Vec<String>> = HashMap::new();

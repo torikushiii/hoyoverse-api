@@ -72,7 +72,7 @@ pub fn parse_wikitext(wikitext: &str) -> Vec<ParsedCode> {
             let inner = &wikitext[content_start..i];
 
             if let Some(parsed) = parse_code_row(inner) {
-                codes.extend(parsed);
+                codes.push(parsed);
             }
         }
 
@@ -82,7 +82,7 @@ pub fn parse_wikitext(wikitext: &str) -> Vec<ParsedCode> {
     codes
 }
 
-fn parse_code_row(inner: &str) -> Option<Vec<ParsedCode>> {
+fn parse_code_row(inner: &str) -> Option<ParsedCode> {
     let cleaned = strip_html_comments(inner).replace(['\n', '\t'], "");
 
     let parts: Vec<&str> = cleaned
@@ -124,17 +124,17 @@ fn parse_code_row(inner: &str) -> Option<Vec<ParsedCode>> {
         .filter(|r| !r.is_empty())
         .collect();
 
-    let parsed: Vec<ParsedCode> = code_field
+    let mut names = code_field
         .split(';')
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
-        .map(|code_str| ParsedCode {
-            code: code_str.to_string(),
-            rewards: rewards.clone(),
-        })
-        .collect();
+        .map(ToOwned::to_owned);
 
-    Some(parsed)
+    Some(ParsedCode {
+        code: names.next()?,
+        variants: names.collect(),
+        rewards,
+    })
 }
 
 fn strip_html_comments(s: &str) -> String {
@@ -152,4 +152,33 @@ fn strip_html_comments(s: &str) -> String {
 
     result.push_str(rest);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_grouped_codes_as_variants() {
+        let codes = parse_wikitext(
+            "{{Code Row|FIRST;SECOND; THIRD|G|Mora*30000;Hero's Wit*3|2026-12-09|unknown}}\n\
+             {{Code Row|ALONE|G|Primogem*60|2026-12-04|unknown}}",
+        );
+
+        assert_eq!(
+            codes,
+            vec![
+                ParsedCode {
+                    code: "FIRST".to_string(),
+                    variants: vec!["SECOND".to_string(), "THIRD".to_string()],
+                    rewards: vec!["Mora ×30000".to_string(), "Hero's Wit ×3".to_string()],
+                },
+                ParsedCode {
+                    code: "ALONE".to_string(),
+                    variants: Vec::new(),
+                    rewards: vec!["Primogem ×60".to_string()],
+                },
+            ]
+        );
+    }
 }

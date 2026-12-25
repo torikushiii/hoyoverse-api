@@ -46,26 +46,33 @@ pub async fn notify_validation_error(global: &Arc<Global>, game: Game, code: &st
     }
 }
 
-pub async fn notify_new_codes(
-    global: &Arc<Global>,
-    game: Game,
-    codes: &[(String, Vec<String>, String)],
-) {
+#[derive(Debug, PartialEq, Eq)]
+pub struct NewCode {
+    pub code: String,
+    pub variants: Vec<String>,
+    pub rewards: Vec<String>,
+    pub source: String,
+}
+
+pub async fn notify_new_codes(global: &Arc<Global>, game: Game, codes: &[NewCode]) {
     let Some(webhook_url) = &global.discord_webhook else {
         return;
     };
 
     let fields: Vec<serde_json::Value> = codes
         .iter()
-        .map(|(code, rewards, source)| {
-            let value = if rewards.is_empty() {
-                format!("Source: {source}")
-            } else {
-                format!("{}\nSource: {source}", rewards.join(", "))
-            };
+        .map(|new| {
+            let mut lines = Vec::new();
+            if !new.rewards.is_empty() {
+                lines.push(new.rewards.join(", "));
+            }
+            if !new.variants.is_empty() {
+                lines.push(format!("Variants: `{}`", new.variants.join("`, `")));
+            }
+            lines.push(format!("Source: {}", new.source));
             json!({
-                "name": format!("`{code}`"),
-                "value": value,
+                "name": format!("`{}`", new.code),
+                "value": lines.join("\n"),
                 "inline": false,
             })
         })

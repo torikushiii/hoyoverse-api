@@ -90,6 +90,7 @@ pub async fn scrape(global: &Arc<Global>) -> anyhow::Result<Vec<ParsedCode>> {
                 .collect();
             ParsedCode {
                 code: b.exchange_code,
+                variants: Vec::new(),
                 rewards,
             }
         })

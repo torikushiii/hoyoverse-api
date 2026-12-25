@@ -73,7 +73,11 @@ pub fn parse_html(html: &str) -> Vec<ParsedCode> {
         let rewards: Vec<String> = rewards.into_iter().filter(|r| !r.is_empty()).collect();
 
         if !code.is_empty() {
-            results.push(ParsedCode { code, rewards });
+            results.push(ParsedCode {
+                code,
+                variants: Vec::new(),
+                rewards,
+            });
         }
     }
 

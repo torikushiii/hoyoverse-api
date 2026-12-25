@@ -61,17 +61,28 @@ Returns active and inactive redemption codes for the specified game.
   "active": [
     {
       "code": "GENSHINGIFT",
+      "variants": [],
       "rewards": ["Primogems x60", "Mora x10000"]
+    },
+    {
+      "code": "BDDXLL2RKD9S",
+      "variants": ["YSUQJBOHAYII", "QIZSPTZEZGVG"],
+      "rewards": ["Primogem ×60", "Adventurer's Experience ×5"]
     }
   ],
   "inactive": [
     {
       "code": "OLDCODE123",
+      "variants": [],
       "rewards": ["Primogems x30"]
     }
   ]
 }
 ```
+
+`variants` lists other active codes for the same reward. Each account can claim only one code
+from a group, so redeem `code` and use a variant only if `code` no longer works. Inactive codes
+are listed one by one, and their `variants` is always empty.
 
 ---
 

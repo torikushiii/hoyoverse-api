@@ -74,7 +74,7 @@ pub fn parse_wikitext(wikitext: &str) -> Vec<ParsedCode> {
             let inner = &wikitext[content_start..i];
 
             if let Some(parsed) = parse_code_row(inner) {
-                codes.extend(parsed);
+                codes.push(parsed);
             }
         }
 
@@ -84,7 +84,7 @@ pub fn parse_wikitext(wikitext: &str) -> Vec<ParsedCode> {
     codes
 }
 
-fn parse_code_row(inner: &str) -> Option<Vec<ParsedCode>> {
+fn parse_code_row(inner: &str) -> Option<ParsedCode> {
     let cleaned = strip_html_comments(inner).replace(['\n', '\t'], "");
 
     let parts = split_top_level_pipes(&cleaned);
@@ -117,17 +117,17 @@ fn parse_code_row(inner: &str) -> Option<Vec<ParsedCode>> {
 
     let rewards = extract_rewards(&fields);
 
-    let parsed: Vec<ParsedCode> = code_field
+    let mut names = code_field
         .split(';')
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
-        .map(|code_str| ParsedCode {
-            code: code_str.to_string(),
-            rewards: rewards.clone(),
-        })
-        .collect();
+        .map(ToOwned::to_owned);
 
-    Some(parsed)
+    Some(ParsedCode {
+        code: names.next()?,
+        variants: names.collect(),
+        rewards,
+    })
 }
 
 fn split_top_level_pipes(s: &str) -> Vec<String> {

@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use anyhow::Context as _;
 use chrono::{DateTime, Utc};
 use reqwest::header::{ACCEPT, ACCEPT_LANGUAGE, USER_AGENT};
@@ -55,7 +53,6 @@ pub async fn scrape(client: &reqwest::Client, url: &str) -> anyhow::Result<Vec<P
 
 fn parse_html_at(html: &str, now: DateTime<Utc>) -> anyhow::Result<Vec<ParsedCode>> {
     let rows = extract_initial_codes(html)?;
-    let mut seen = HashSet::new();
     let mut codes = Vec::new();
 
     for row in rows {
@@ -76,14 +73,20 @@ fn parse_html_at(html: &str, now: DateTime<Utc>) -> anyhow::Result<Vec<ParsedCod
                 .flat_map(|variants| split_variants(&variants)),
         );
 
+        let mut names: Vec<String> = Vec::new();
         for candidate in candidates {
-            let code = candidate.trim().to_uppercase();
-            if code.is_empty() || !seen.insert(code.clone()) {
-                continue;
+            let name = candidate.trim().to_uppercase();
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
             }
+        }
+
+        let mut names = names.into_iter();
+        if let Some(code) = names.next() {
             codes.push(ParsedCode {
                 code,
-                rewards: rewards.clone(),
+                variants: names.collect(),
+                rewards,
             });
         }
     }
@@ -259,20 +262,11 @@ mod tests {
 
         assert_eq!(
             codes,
-            vec![
-                ParsedCode {
-                    code: "TESTCODE".to_string(),
-                    rewards: vec!["Primogem ×60".to_string(), "Mora ×10000".to_string()],
-                },
-                ParsedCode {
-                    code: "ALTONE".to_string(),
-                    rewards: vec!["Primogem ×60".to_string(), "Mora ×10000".to_string()],
-                },
-                ParsedCode {
-                    code: "ALTTWO".to_string(),
-                    rewards: vec!["Primogem ×60".to_string(), "Mora ×10000".to_string()],
-                },
-            ]
+            vec![ParsedCode {
+                code: "TESTCODE".to_string(),
+                variants: vec!["ALTONE".to_string(), "ALTTWO".to_string()],
+                rewards: vec!["Primogem ×60".to_string(), "Mora ×10000".to_string()],
+            }]
         );
     }
 
@@ -309,9 +303,8 @@ mod tests {
     fn skips_module_reference_before_payload_in_same_chunk() {
         let payload = r#"34:I[29037,["$3","$4"],"CodesProvider"]
 25:["$","$L34",null,{"initialCodes":[{"code":"SAMECHUNK","rewards":[]}]}]"#;
-        let push =
-            serde_json::to_string(&Value::Array(vec![Value::from(1), Value::from(payload)]))
-                .unwrap();
+        let push = serde_json::to_string(&Value::Array(vec![Value::from(1), Value::from(payload)]))
+            .unwrap();
         let html = format!("<script>self.__next_f.push({push})</script>");
         let now = Utc.with_ymd_and_hms(2026, 7, 23, 0, 0, 0).unwrap();
         let codes = parse_html_at(&html, now).unwrap();

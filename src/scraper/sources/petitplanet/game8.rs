@@ -13,9 +13,8 @@ static CODE_RE: LazyLock<Regex> =
 static REWARD_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?s)<div class=['"]align['"]>(.*?)</div>"#).expect("invalid reward regex")
 });
-static QTY_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(.*?)\s*[x×]\s*([\d,]+)$").expect("invalid quantity regex")
-});
+static QTY_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^(.*?)\s*[x×]\s*([\d,]+)$").expect("invalid quantity regex"));
 static TAG_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"<[^>]*>").expect("invalid tag regex"));
 
@@ -52,7 +51,10 @@ pub fn parse_html(html: &str) -> Vec<ParsedCode> {
     let mut results = Vec::new();
 
     for cap in ROW_RE.captures_iter(active_html) {
-        let Some(code) = CODE_RE.captures(&cap[1]).map(|c| c[1].trim().to_uppercase()) else {
+        let Some(code) = CODE_RE
+            .captures(&cap[1])
+            .map(|c| c[1].trim().to_uppercase())
+        else {
             continue;
         };
         if code.is_empty() {
@@ -64,7 +66,11 @@ pub fn parse_html(html: &str) -> Vec<ParsedCode> {
             .filter_map(|r| parse_reward(&r[1]))
             .collect();
 
-        results.push(ParsedCode { code, rewards });
+        results.push(ParsedCode {
+            code,
+            variants: Vec::new(),
+            rewards,
+        });
     }
 
     results.sort_by(|a, b| a.code.cmp(&b.code));
@@ -131,10 +137,12 @@ mod tests {
             vec![
                 ParsedCode {
                     code: "CUPTPL1204".to_string(),
+                    variants: Vec::new(),
                     rewards: vec!["Quartz ×1".to_string(), "Lucasprout ×1,000".to_string()],
                 },
                 ParsedCode {
                     code: "PTPL1204".to_string(),
+                    variants: Vec::new(),
                     rewards: vec!["Curio Sea Whistle ×10".to_string()],
                 },
             ]

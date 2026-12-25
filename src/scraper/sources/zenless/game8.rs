@@ -70,6 +70,7 @@ pub fn parse_html(html: &str) -> Vec<ParsedCode> {
 
             results.push(ParsedCode {
                 code: code.to_uppercase(),
+                variants: Vec::new(),
                 rewards,
             });
         }

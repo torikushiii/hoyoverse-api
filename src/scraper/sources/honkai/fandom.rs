@@ -73,7 +73,11 @@ pub fn parse_wikitext(wikitext: &str) -> Vec<ParsedCode> {
 
         let rewards = parse_item_templates(cols[cols.len() - 1]);
 
-        codes.push(ParsedCode { code, rewards });
+        codes.push(ParsedCode {
+            code,
+            variants: Vec::new(),
+            rewards,
+        });
     }
 
     codes

@@ -62,6 +62,7 @@ pub fn parse_html(html: &str) -> Vec<ParsedCode> {
         {
             results.push(ParsedCode {
                 code,
+                variants: Vec::new(),
                 rewards: rewards.clone(),
             });
         }

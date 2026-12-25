@@ -120,7 +120,7 @@ async fn get_codes(
             let (active, inactive): (Vec<_>, Vec<_>) =
                 all_codes.into_iter().partition(|c| c.active);
             let response = CodesResponse {
-                active: active.into_iter().map(Into::into).collect(),
+                active: RedemptionCodeResponse::from_active(active),
                 inactive: inactive.into_iter().map(Into::into).collect(),
             };
 
